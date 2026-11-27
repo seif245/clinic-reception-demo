@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Clinic Reception Demo</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#edf5f2;color:#16332c;font:16px/1.55 system-ui,sans-serif}main{max-width:700px;margin:auto;padding:clamp(22px,6vw,56px)}h1{font-size:clamp(34px,7vw,55px);line-height:1.08;margin:0}section{background:white;border:1px solid #cfdfda;border-radius:16px;padding:22px;margin:20px 0}h2{margin:0 0 12px}label{display:block;margin:10px 0}input,button{font:inherit;border-radius:8px;padding:9px 12px}input{width:100%;border:1px solid #819c93}button{background:#145945;color:white;border:0;cursor:pointer;margin:4px 4px 4px 0}button:focus-visible,input:focus-visible{outline:3px solid #25816b;outline-offset:2px}output{display:block;background:#edf5f2;padding:12px;border-radius:8px;white-space:pre-wrap;overflow-wrap:anywhere;margin-top:12px}output:empty{display:none}
+</style>
+<main>
+<h1>Clinic Reception Demo</h1>
+<p>Explore clinic FAQs and preview an appointment request using fictional details.</p>
+<section>
+<h2>Ask the clinic</h2>
+<button type="button" data-question="What are your hours?">Opening hours</button>
+<button type="button" data-question="Where are you located?">Location</button>
+<button type="button" data-question="What services do you offer?">Services</button>
+<form id="faq"><label>Question <input name="question" maxlength="200" required></label><button>Get answer</button></form>
+<output id="answer" aria-live="polite"></output>
+</section>
+<section>
+<h2>Preview a booking request</h2>
+<form id="booking">
+<label>Demo name <input name="patient" required maxlength="60" value="Alex Demo"></label>
+<label>Demo email <input name="email" type="email" required value="alex@example.com"></label>
+<label>Preferred date and time <input name="slot" type="datetime-local" required></label>
+<button>Preview email</button>
+</form>
+<output id="preview" aria-live="polite"></output>
+</section>
+</main>
+<script>
+const faq = document.getElementById('faq');
+const answer = document.getElementById('answer');
+const topics = [
+  [/\b(hours?|open|close|schedule)\b/i, 'The demo clinic is open Monday through Friday, 9 AM to 5 PM.'],
+  [/\b(location|located|where|address)\b/i, 'The demo clinic is at 100 Example Avenue, Suite 2.'],
+  [/\b(services?|offer|checkup|consultations?)\b/i, 'The demo clinic offers routine checkups and general consultations.']
+];
+faq.addEventListener('submit', event => {
+  event.preventDefault();
+  const question = faq.elements.question.value.trim();
+  const matches = topics.filter(([pattern]) => pattern.test(question));
+  answer.textContent = matches.length
+    ? matches.map(([, response]) => response).join('\n')
+    : 'I don’t have an answer in the demo FAQ. Please contact the clinic reception.';
+});
+for (const button of document.querySelectorAll('[data-question]')) {
+  button.addEventListener('click', () => {
+    faq.elements.question.value = button.dataset.question;
+    faq.requestSubmit();
+  });
+}
+const booking = document.getElementById('booking');
+booking.addEventListener('submit', event => {
+  event.preventDefault();
+  const fields = new FormData(booking);
+  const name = fields.get('patient').trim();
+  const slot = new Date(fields.get('slot'));
+  const preview = document.getElementById('preview');
+  if (!name || !Number.isFinite(slot.getTime()) || slot <= new Date()) {
+    preview.textContent = 'Enter a demo name and choose a future date and time.';
+    return;
+  }
+  const date = slot.toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' });
+  preview.textContent = [
+    'To: reception@example.com', 'Subject: New appointment request', '',
+    'Name: ' + name, 'Email: ' + fields.get('email'),
+    'Preferred appointment: ' + date + ' (local time)', '',
+    'Preview only. No email was sent. The appointment is pending clinic confirmation.'
+  ].join('\n');
+});
+</script>
+</html>
